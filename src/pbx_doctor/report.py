@@ -47,7 +47,7 @@ def render_text(report: RunReport) -> str:
 
 def render_markdown(report: RunReport) -> str:
     lines = [
-        f"# PBX Doctor report",
+        "# PBX Doctor report",
         "",
         f"- **Tool version:** {report.tool_version}",
         f"- **Generated (UTC):** {report.generated_at}",
