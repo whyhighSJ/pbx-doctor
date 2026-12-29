@@ -11,3 +11,4 @@ All notable changes to this project are documented here.
 - RFC 5389 STUN Binding Request and mapped-address parsing.
 - Terminal, JSON, and Markdown reports.
 - Unit tests, GitHub Actions CI, and contributor/security documentation.
+- Windows x64 portable executable, portable ZIP bundle, and Setup installer, built by GitHub Actions.

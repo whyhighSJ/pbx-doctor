@@ -167,6 +167,12 @@ Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md), open 
 
 MIT - see [LICENSE](LICENSE).
 
+## Windows downloads
+
+The first Windows x64 build includes a Setup installer, a portable executable, a ZIP bundle, and SHA-256 checksums. Download them from the [v0.1.0 GitHub Release](https://github.com/whyhighSJ/pbx-doctor/releases/tag/v0.1.0). Follow the [Windows installation guide](docs/windows-installation.md).
+
+These are unsigned Windows binaries. See the installation guide for the security notice. Linux and macOS executables are not included in this first release.
+
 ## Releases
 
-Download versioned source snapshots from [GitHub Releases](https://github.com/whyhighSJ/pbx-doctor/releases). The first public version is `v0.1.0` (Alpha).
+Download versioned source snapshots and binary releases from [GitHub Releases](https://github.com/whyhighSJ/pbx-doctor/releases).
