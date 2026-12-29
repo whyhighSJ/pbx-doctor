@@ -1,67 +1,62 @@
 # PBX Doctor
 
-**Privacy-friendly network preflight checks for VoIP and PBX deployments.**
+**A privacy-friendly network preflight checker for VoIP and PBX deployments.**
 
-PBX Doctor is an early-stage command-line diagnostic tool for Windows, Linux and macOS. It gathers first-line network evidence when a softphone, desk phone or PBX cannot connect reliably.
+PBX Doctor helps administrators collect useful first-line diagnostics when a softphone, desk phone, or PBX cannot connect reliably. It runs on Windows, Linux, and macOS and uses only the Python standard library at runtime.
 
-> **Status: Alpha / 0.1.0.** This is not a replacement for packet capture, a SIP/RTP test suite or a vendor firewall checker.
+> **Project status: Alpha (0.1.0).** This is an initial, useful diagnostic tool - not a replacement for a full SIP/RTP test suite, packet capture, or a vendor's firewall checker.
 
-## Features
+## The problem
 
-- Resolve a PBX hostname through the system DNS resolver.
-- Test explicitly selected TCP services.
-- Check whether a local UDP port can be bound.
-- Query an RFC 5389 STUN server and report the mapped address for a temporary UDP socket.
-- Generate terminal, JSON and Markdown reports.
-- Run without third-party runtime dependencies, telemetry or a background service.
+VoIP support investigations often begin with a vague report such as "the phone cannot register" or "audio does not work." Before investigating credentials or PBX configuration, administrators need basic evidence: does the PBX name resolve, can the client reach a configured TCP service, is a local UDP port already occupied, and what public mapping does a temporary UDP socket receive?
 
-## Source code and full documentation
+PBX Doctor gathers those signals into one readable report without installing a background service or collecting telemetry.
 
-The complete project source tree is provided in **[pbx-doctor-source.tar.xz](pbx-doctor-source.tar.xz)**. It contains the Python package, automated tests, GitHub Actions workflow, requirements, architecture and troubleshooting guides, MIT license, contribution rules, security policy, issue templates and release documentation.
+## What it checks
 
-Extract the archive and enter the `pbx-doctor/` directory to work with the project.
+- **DNS resolution:** resolves the PBX hostname supplied with `--host`.
+- **TCP reachability:** optionally attempts TCP connections to one or more ports on the PBX host.
+- **Local UDP bind availability:** optionally checks whether a selected UDP port can be bound briefly on the local computer.
+- **STUN mapping:** sends an RFC 5389 Binding Request to a configurable STUN server and reports the public address/port mapping for that temporary socket.
+- **Reports:** prints a terminal report, emits JSON, and can save a Markdown report.
+
+## What it does not claim to check
+
+- A successful TCP connection does not prove that SIP registration, authentication, or voice media works.
+- A STUN response does not prove that SIP port 5060, TLS port 5061, or an RTP port range is forwarded correctly. The STUN request uses its own temporary UDP socket.
+- Binding a UDP port locally does not test the router, NAT, Windows Firewall inbound rules, or Internet reachability.
+- The current release does not reliably detect SIP ALG rewriting, classify all NAT types, or validate two-way RTP audio.
+
+See [Limitations](docs/limitations.md) before using the results to change firewall or router settings.
 
 ## Requirements
 
-- Python 3.10 or newer.
-- Windows 10/11, Linux or macOS.
-- Network access for the selected checks.
+- Python 3.10 or later (CI matrix: 3.10-3.14)
+- Windows 10/11, Linux, or macOS
+- Network access for the checks you choose to run
+- No third-party runtime packages
 
-## Install from source
+## Installation
 
-Windows PowerShell:
+### Install from a source checkout
 
 ```powershell
+# Windows PowerShell
 py -3 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install .
 pbx-doctor --help
 ```
 
-Linux / macOS:
-
 ```bash
+# Linux / macOS
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install .
 pbx-doctor --help
 ```
 
-## Quick start
-
-```bash
-pbx-doctor --host pbx.example.com --tcp-port 5061
-pbx-doctor --host pbx.example.com --tcp-port 443 --tcp-port 5061 --json
-pbx-doctor --local-udp-port 5060 --skip-stun
-```
-
-## Important limitations
-
-A successful TCP connection does not prove SIP registration or audio works. A STUN result describes the mapping of the temporary UDP socket used for that request; it does **not** prove that SIP or RTP ports are forwarded. A local UDP bind test does not verify inbound firewall policy, NAT or router forwarding. PBX Doctor does not currently detect SIP ALG rewriting or validate two-way RTP media.
-
-Review `docs/limitations.md` and `docs/troubleshooting.md` in the source archive before changing firewall or router settings.
-
-## Development
+For development and tests:
 
 ```bash
 python -m pip install -e ".[dev]"
@@ -69,8 +64,109 @@ python -m pytest
 python -m ruff check .
 ```
 
-The project includes a GitHub Actions workflow configured for Windows, Linux and macOS across Python 3.10-3.14. The 16 automated tests passed in the original development environment; GitHub Actions must run after publication to verify the hosted matrix.
+You can also run it without installing the console command:
+
+```bash
+python -m pbx_doctor --help
+```
+
+## Quick start
+
+### 1. Check a PBX hostname and SIP TLS TCP port
+
+```bash
+pbx-doctor --host pbx.example.com --tcp-port 5061
+```
+
+### 2. Check more than one TCP port
+
+```bash
+pbx-doctor --host pbx.example.com --tcp-port 443 --tcp-port 5061
+```
+
+TCP ports are not assumed: test only the services that your PBX administrator says should be reachable.
+
+### 3. Check whether a local UDP port is available to bind
+
+```bash
+pbx-doctor --local-udp-port 5060
+```
+
+If another application already owns the port, the bind check reports a warning. This is not automatically a fault - a local SIP service may be expected to own that port.
+
+### 4. Save a Markdown report
+
+```bash
+pbx-doctor --host pbx.example.com --tcp-port 5061 --output reports/network-check.md
+```
+
+### 5. Produce JSON for another tool
+
+```bash
+pbx-doctor --host pbx.example.com --tcp-port 5061 --json
+```
+
+### 6. Use a different STUN server or skip STUN
+
+```bash
+pbx-doctor --stun-server stun.example.net:3478
+pbx-doctor --skip-stun --host pbx.example.com --tcp-port 5061
+```
+
+Only use a STUN service you trust. The STUN server sees the source public IP address and UDP source port of the request.
+
+## Command reference
+
+| Argument | Description | Default |
+|---|---|---|
+| `--host HOST` | PBX hostname or IP to resolve and test | Not set |
+| `--tcp-port PORT` | TCP port to test on `--host`; repeatable | No TCP test |
+| `--local-udp-port PORT` | Try to bind a local UDP port; repeatable | No local bind test |
+| `--stun-server HOST:PORT` | STUN server endpoint | `stun.l.google.com:19302` |
+| `--skip-stun` | Do not contact a STUN server | Off |
+| `--timeout SECONDS` | Timeout per network operation | `3.0` |
+| `--json` | Print JSON instead of the terminal report | Off |
+| `--output PATH` | Save a Markdown report | Not set |
+| `-h`, `--help` | Show help | - |
+
+For IPv6 STUN server addresses, use brackets: `--stun-server [2001:db8::1]:3478`.
+
+## Understanding the result
+
+- **PASS:** the specific operation succeeded.
+- **WARN:** the operation did not complete, but the result alone is not proof of a product fault.
+- **FAIL:** a required operation in this run failed, such as resolving the supplied PBX hostname.
+- **INFO:** a check was skipped or a target-specific check was not requested.
+
+The process exits with code `1` when a check is marked `FAIL`, `0` when there are no failures, and `2` when a report cannot be written. Warnings do not cause a non-zero exit code.
+
+## Privacy and security
+
+- No telemetry, analytics, cloud account, or background service is included.
+- The tool does not read PBX credentials, browser data, call recordings, or contact lists.
+- DNS resolution sends the supplied hostname to the configured system resolver.
+- STUN sends a UDP Binding Request to the selected STUN endpoint. The endpoint observes your public source IP and source port.
+- TCP checks initiate a connection to the hostname and ports you explicitly supply.
+- Reports can contain hostnames, local IP addresses, public IP addresses, and network error details. Review and sanitize reports before posting them publicly.
+
+Read [SECURITY.md](SECURITY.md) before reporting a security issue.
+
+## Troubleshooting
+
+See [docs/troubleshooting.md](docs/troubleshooting.md) for practical interpretation and next steps.
+
+## Development
+
+The architecture and module boundaries are described in [docs/architecture.md](docs/architecture.md). The project uses `pytest` for tests and `ruff` for linting. The included GitHub Actions workflow is configured to run the test suite on Windows, Linux, and macOS with Python 3.10-3.14.
+
+## Contributing
+
+Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md), open an issue for larger changes, and include tests and documentation updates with code changes.
 
 ## License
 
-MIT. The full license text is included in the source archive.
+MIT - see [LICENSE](LICENSE).
+
+## Source archive
+
+A downloadable source snapshot is also available: [pbx-doctor-source.tar.xz](pbx-doctor-source.tar.xz).
