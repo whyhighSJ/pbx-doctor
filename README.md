@@ -17,7 +17,7 @@ PBX Doctor is an early-stage command-line diagnostic tool for Windows, Linux and
 
 ## Source code and full documentation
 
-The complete project source tree is provided in **[pbx-doctor-source.tar.gz](pbx-doctor-source.tar.gz)**. It contains the Python package, automated tests, GitHub Actions workflow, requirements, architecture and troubleshooting guides, MIT license, contribution rules, security policy, issue templates and release documentation.
+The complete project source tree is provided in **[pbx-doctor-source.tar.xz](pbx-doctor-source.tar.xz)**. It contains the Python package, automated tests, GitHub Actions workflow, requirements, architecture and troubleshooting guides, MIT license, contribution rules, security policy, issue templates and release documentation.
 
 Extract the archive and enter the `pbx-doctor/` directory to work with the project.
 
