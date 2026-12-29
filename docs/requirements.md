@@ -43,4 +43,4 @@ Provide a small, safe, repeatable first-line network diagnostic utility for admi
 - [ ] Windows/Linux/macOS matrix passes in GitHub Actions after repository publication.
 - [ ] A release is built and tagged by a maintainer.
 
-The last two items require a GitHub remote and therefore cannot be verified from a local project archive.
+The cross-platform CI matrix still needs a successful GitHub Actions run, and a maintainer must create and verify a tagged release.
