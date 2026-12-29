@@ -42,7 +42,7 @@ class RunReport:
         target_host: str | None,
         checks: list[CheckResult],
         limitations: list[str],
-    ) -> "RunReport":
+    ) -> RunReport:
         return cls(
             tool_version=tool_version,
             generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
