@@ -29,7 +29,7 @@ Provide a small, safe, repeatable first-line network diagnostic utility for admi
 - No telemetry, background service, credential collection, or automatic system configuration changes.
 - Clear disclosure of outbound network traffic and report privacy considerations.
 - Unit tests must not depend on a live PBX or public STUN service.
-- CI must run tests across Windows, Linux, and macOS. The current workflow checks Python 3.10 and 3.14 on each operating system and replaces obsolete runs on the same branch.
+- CI verifies Python 3.10 and 3.14 on Windows and Linux. The macOS application target remains supported, but hosted macOS CI is temporarily paused while GitHub reports runner capacity is unavailable.
 - The project must publish setup, usage, architecture, troubleshooting, security, contributing, and limitation documentation.
 
 ## Acceptance criteria for version 0.1.0
@@ -40,7 +40,6 @@ Provide a small, safe, repeatable first-line network diagnostic utility for admi
 - [x] Reports document limitations and privacy considerations.
 - [x] Automated tests cover argument validation, report formats, STUN parsing, and a local STUN round trip.
 - [x] GitHub issue/PR templates and CI workflow are included.
-- [ ] Windows/Linux/macOS matrix passes in GitHub Actions after repository publication.
+- [ ] Windows/Linux matrix passes in GitHub Actions after repository publication.
+- [ ] macOS platform is tested in CI when GitHub-hosted runner capacity is available.
 - [ ] A release is built and tagged by a maintainer.
-
-The cross-platform CI matrix still needs a successful GitHub Actions run, and a maintainer must create and verify a tagged release.

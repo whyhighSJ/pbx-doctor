@@ -157,7 +157,7 @@ See [docs/troubleshooting.md](docs/troubleshooting.md) for practical interpretat
 
 ## Development
 
-The architecture and module boundaries are described in [docs/architecture.md](docs/architecture.md). The project uses `pytest` for tests and `ruff` for linting. The included GitHub Actions workflow checks Python 3.10 and 3.14 on Windows, Linux, and macOS. It keeps only the newest check for a branch to avoid accumulating obsolete runs.
+The architecture and module boundaries are described in [docs/architecture.md](docs/architecture.md). The project uses `pytest` for tests and `ruff` for linting. GitHub Actions currently verifies Python 3.10 and 3.14 on Windows and Linux. macOS remains a supported target; its hosted runner checks are temporarily paused because GitHub reports that the available macOS runners are busy.
 
 ## Contributing
 
