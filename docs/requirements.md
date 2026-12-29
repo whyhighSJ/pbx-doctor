@@ -29,7 +29,7 @@ Provide a small, safe, repeatable first-line network diagnostic utility for admi
 - No telemetry, background service, credential collection, or automatic system configuration changes.
 - Clear disclosure of outbound network traffic and report privacy considerations.
 - Unit tests must not depend on a live PBX or public STUN service.
-- CI must run tests across Windows, Linux, and macOS.
+- CI must run tests across Windows, Linux, and macOS. The current workflow checks Python 3.10 and 3.14 on each operating system and replaces obsolete runs on the same branch.
 - The project must publish setup, usage, architecture, troubleshooting, security, contributing, and limitation documentation.
 
 ## Acceptance criteria for version 0.1.0

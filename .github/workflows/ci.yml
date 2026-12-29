@@ -4,6 +4,12 @@ on:
   push:
   pull_request:
 
+# Keep only the newest check for a branch so repeated pushes do not queue
+# multiple copies of the same test suite.
+concurrency:
+  group: pbx-doctor-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -15,7 +21,8 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest, macos-latest]
-        python-version: ['3.10', '3.11', '3.12', '3.13', '3.14']
+        # Test the oldest and newest supported Python versions on each OS.
+        python-version: ['3.10', '3.14']
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

@@ -31,7 +31,7 @@ See [Limitations](docs/limitations.md) before using the results to change firewa
 
 ## Requirements
 
-- Python 3.10 or later (CI matrix: 3.10-3.14)
+- Python 3.10 or later (CI checks Python 3.10 and 3.14)
 - Windows 10/11, Linux, or macOS
 - Network access for the checks you choose to run
 - No third-party runtime packages
@@ -157,7 +157,7 @@ See [docs/troubleshooting.md](docs/troubleshooting.md) for practical interpretat
 
 ## Development
 
-The architecture and module boundaries are described in [docs/architecture.md](docs/architecture.md). The project uses `pytest` for tests and `ruff` for linting. The included GitHub Actions workflow is configured to run the test suite on Windows, Linux, and macOS with Python 3.10-3.14.
+The architecture and module boundaries are described in [docs/architecture.md](docs/architecture.md). The project uses `pytest` for tests and `ruff` for linting. The included GitHub Actions workflow checks Python 3.10 and 3.14 on Windows, Linux, and macOS. It keeps only the newest check for a branch to avoid accumulating obsolete runs.
 
 ## Contributing
 
