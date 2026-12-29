@@ -39,3 +39,17 @@ Open the repository's **Actions** tab and confirm the CI workflow completes on t
 ## Suggested repository topics
 
 `voip` `pbx` `network-diagnostics` `stun` `windows` `python` `telephony`
+
+
+## Create the first release
+
+The repository includes a manual GitHub Actions workflow named **Publish Release**.
+
+1. Confirm the latest **CI** run on `main` is green.
+2. Open the repository's **Actions** tab.
+3. Select **Publish Release** in the left sidebar.
+4. Click **Run workflow**, keep branch `main`, then click the green **Run workflow** button.
+5. The workflow verifies that the exact selected commit has a successful CI run before publishing `v0.1.0`.
+6. Open **Releases** and confirm the Alpha release page is present.
+
+The workflow creates the Git tag and GitHub Release using GitHub's built-in workflow token. It does not upload a custom executable; GitHub provides source ZIP and TAR.GZ snapshots for the release tag.

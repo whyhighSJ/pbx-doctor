@@ -167,6 +167,6 @@ Contributions are welcome. Please read [CONTRIBUTING.md](CONTRIBUTING.md), open 
 
 MIT - see [LICENSE](LICENSE).
 
-## Source archive
+## Releases
 
-A downloadable source snapshot is also available: [pbx-doctor-source.tar.xz](pbx-doctor-source.tar.xz).
+Download versioned source snapshots from [GitHub Releases](https://github.com/whyhighSJ/pbx-doctor/releases). The first public version is `v0.1.0` (Alpha).

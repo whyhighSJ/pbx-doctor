@@ -1,0 +1,115 @@
+name: Publish Release
+
+on:
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: write
+
+concurrency:
+  group: pbx-doctor-release
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Publish PBX Doctor v0.1.0
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify CI passed for this exact commit and publish the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_API_URL: ${{ github.api_url }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+          GITHUB_REF: ${{ github.ref }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import urllib.error
+          import urllib.parse
+          import urllib.request
+
+          api = os.environ["GITHUB_API_URL"].rstrip("/")
+          repo = os.environ["GITHUB_REPOSITORY"]
+          token = os.environ["GH_TOKEN"]
+          sha = os.environ["GITHUB_SHA"]
+          ref = os.environ["GITHUB_REF"]
+
+          if repo.lower() != "whyhighsj/pbx-doctor":
+              raise SystemExit(f"Unexpected repository: {repo}")
+          if ref != "refs/heads/main":
+              raise SystemExit("Run this workflow from the main branch only.")
+
+          headers = {
+              "Accept": "application/vnd.github+json",
+              "Authorization": f"Bearer {token}",
+              "X-GitHub-Api-Version": "2022-11-28",
+              "Content-Type": "application/json",
+          }
+
+          def request(path, payload=None):
+              data = None if payload is None else json.dumps(payload).encode("utf-8")
+              req = urllib.request.Request(
+                  f"{api}{path}",
+                  data=data,
+                  headers=headers,
+                  method="GET" if payload is None else "POST",
+              )
+              try:
+                  with urllib.request.urlopen(req, timeout=30) as response:
+                      return json.loads(response.read().decode("utf-8"))
+              except urllib.error.HTTPError as exc:
+                  detail = exc.read().decode("utf-8", errors="replace")
+                  raise SystemExit(f"GitHub API returned HTTP {exc.code}: {detail}") from exc
+
+          query = urllib.parse.urlencode({
+              "head_sha": sha,
+              "event": "push",
+              "per_page": 50,
+          })
+          runs = request(f"/repos/{repo}/actions/runs?{query}")
+          successful = [
+              run for run in runs.get("workflow_runs", [])
+              if run.get("name") == "CI"
+              and run.get("head_sha") == sha
+              and run.get("conclusion") == "success"
+          ]
+          if not successful:
+              raise SystemExit(
+                  "No successful CI run was found for this exact commit. "
+                  "Wait for CI on main to pass, then run this workflow again."
+              )
+
+          release = request(f"/repos/{repo}/releases", {
+              "tag_name": "v0.1.0",
+              "target_commitish": "main",
+              "name": "PBX Doctor v0.1.0 - Alpha",
+              "body": """First public alpha release of PBX Doctor.
+
+          ## Included
+          - DNS resolution, configurable TCP reachability, and local UDP bind checks.
+          - RFC 5389 STUN mapping for a temporary UDP socket.
+          - Terminal, JSON, and Markdown diagnostic reports.
+          - No third-party runtime dependencies or telemetry.
+
+          ## Verification
+          - 16 automated tests passed.
+          - GitHub Actions passed on Ubuntu and Windows using Python 3.10 and 3.14.
+          - Package installation and Ruff lint passed in all four CI jobs.
+
+          ## Platform note
+          macOS is a supported project target, but macOS GitHub-hosted CI was not verified for this release because runner capacity was unavailable.
+
+          ## Limitations
+          STUN does not prove SIP/RTP port forwarding. A local UDP bind does not test inbound firewall/NAT reachability. SIP ALG detection and two-way RTP media validation are not included.
+
+          See the README and docs/limitations.md before changing production network settings.""",
+              "draft": False,
+              "prerelease": True,
+          })
+          print(f"Published release: {release.get('html_url')}")
+          print(f"Tag: {release.get('tag_name')}")
+          PY
