@@ -1,7 +1,9 @@
 name: Publish Release
 
 on:
-  workflow_dispatch:
+  workflow_run:
+    workflows: ["CI"]
+    types: [completed]
 
 permissions:
   actions: read
@@ -14,16 +16,18 @@ concurrency:
 jobs:
   publish:
     name: Publish PBX Doctor v0.1.0
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_branch == 'main' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
-      - name: Verify CI passed for this exact commit and publish the release
+      - name: Verify the successful CI commit and publish the release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_API_URL: ${{ github.api_url }}
           GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_SHA: ${{ github.sha }}
-          GITHUB_REF: ${{ github.ref }}
+          RELEASE_TARGET_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           python3 - <<'PY'
           import json
@@ -35,13 +39,10 @@ jobs:
           api = os.environ["GITHUB_API_URL"].rstrip("/")
           repo = os.environ["GITHUB_REPOSITORY"]
           token = os.environ["GH_TOKEN"]
-          sha = os.environ["GITHUB_SHA"]
-          ref = os.environ["GITHUB_REF"]
+          target_sha = os.environ["RELEASE_TARGET_SHA"]
 
           if repo.lower() != "whyhighsj/pbx-doctor":
               raise SystemExit(f"Unexpected repository: {repo}")
-          if ref != "refs/heads/main":
-              raise SystemExit("Run this workflow from the main branch only.")
 
           headers = {
               "Accept": "application/vnd.github+json",
@@ -50,7 +51,7 @@ jobs:
               "Content-Type": "application/json",
           }
 
-          def request(path, payload=None):
+          def request(path, payload=None, allow_not_found=False):
               data = None if payload is None else json.dumps(payload).encode("utf-8")
               req = urllib.request.Request(
                   f"{api}{path}",
@@ -62,11 +63,27 @@ jobs:
                   with urllib.request.urlopen(req, timeout=30) as response:
                       return json.loads(response.read().decode("utf-8"))
               except urllib.error.HTTPError as exc:
+                  if allow_not_found and exc.code == 404:
+                      return None
                   detail = exc.read().decode("utf-8", errors="replace")
                   raise SystemExit(f"GitHub API returned HTTP {exc.code}: {detail}") from exc
 
+          existing = request(
+              f"/repos/{repo}/releases/tags/v0.1.0",
+              allow_not_found=True,
+          )
+          if existing:
+              print(f"Release already exists: {existing.get('html_url')}")
+              raise SystemExit(0)
+
+          main_ref = request(f"/repos/{repo}/git/ref/heads/main")
+          current_main_sha = main_ref["object"]["sha"]
+          if current_main_sha != target_sha:
+              print("A newer commit is on main; skipping this older CI run.")
+              raise SystemExit(0)
+
           query = urllib.parse.urlencode({
-              "head_sha": sha,
+              "head_sha": target_sha,
               "event": "push",
               "per_page": 50,
           })
@@ -74,18 +91,17 @@ jobs:
           successful = [
               run for run in runs.get("workflow_runs", [])
               if run.get("name") == "CI"
-              and run.get("head_sha") == sha
+              and run.get("head_sha") == target_sha
               and run.get("conclusion") == "success"
           ]
           if not successful:
               raise SystemExit(
-                  "No successful CI run was found for this exact commit. "
-                  "Wait for CI on main to pass, then run this workflow again."
+                  "The exact main commit has no successful CI run; release was not published."
               )
 
           release = request(f"/repos/{repo}/releases", {
               "tag_name": "v0.1.0",
-              "target_commitish": "main",
+              "target_commitish": target_sha,
               "name": "PBX Doctor v0.1.0 - Alpha",
               "body": """First public alpha release of PBX Doctor.
 
